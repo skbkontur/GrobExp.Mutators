@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 
 using GrobExp.Compiler;
 using GrobExp.Mutators.Aggregators;
@@ -35,7 +37,10 @@ namespace GrobExp.Mutators
         internal override MutatorsTreeBase<TData> MigratePaths<T>(ModelConfigurationNode converterTree)
         {
             var performer = new CompositionPerformer(typeof(TData), typeof(T), converterTree);
-            var resolver = new AliasesResolver(ExtractAliases(converterTree, performer));
+            // Aliases depend only on converterTree, TData and T, but extracting them walks the whole converter tree
+            var aliases = aliasesCache.GetValue(converterTree, _ => new ConcurrentDictionary<Type, List<KeyValuePair<Expression, Expression>>>())
+                                      .GetOrAdd(typeof(T), _ => ExtractAliases(converterTree, performer));
+            var resolver = new AliasesResolver(aliases);
             return new MutatorsTree<TData>(tree, new PathFormatterWrapper(pathFormatterCollection.GetPathFormatter<T>(), pathFormatterCollection.GetPathFormatter<TData>(), converterTree, performer, resolver), pathFormatterCollection, priority);
         }
 
@@ -169,6 +174,8 @@ namespace GrobExp.Mutators
             foreach (var child in node.Children)
                 ExtractAliases(child, performer, aliases);
         }
+
+        private static readonly ConditionalWeakTable<ModelConfigurationNode, ConcurrentDictionary<Type, List<KeyValuePair<Expression, Expression>>>> aliasesCache = new ConditionalWeakTable<ModelConfigurationNode, ConcurrentDictionary<Type, List<KeyValuePair<Expression, Expression>>>>();
 
         private readonly IPathFormatter pathFormatter;
         private readonly int priority;

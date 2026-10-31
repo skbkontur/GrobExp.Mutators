@@ -49,10 +49,15 @@ namespace GrobExp.Mutators.Visitors
             // Search for longest shard, matching some alias
             for (index = shards.Length - 1; index >= 0; --index)
             {
+                var shard = shards[index];
                 foreach (var pair in aliases)
                 {
                     var pattern = pair.Value;
-                    if (Fits(shards[index], pattern, out var parameterMappingFromTargetToPatternExpression))
+                    // Same check as the first one in ExpressionEquivalenceChecker.Equivalent, done before it allocates its context:
+                    // most aliases differ from the shard already in the root node type or type
+                    if (pattern == null || pattern.NodeType != shard.NodeType || pattern.Type != shard.Type)
+                        continue;
+                    if (Fits(shard, pattern, out var parameterMappingFromTargetToPatternExpression))
                     {
                         replacement = pair.Key;
                         var replacementParameterDict = new Dictionary<(string, Type), ParameterExpression>();

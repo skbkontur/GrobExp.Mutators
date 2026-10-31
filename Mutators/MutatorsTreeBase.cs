@@ -136,7 +136,8 @@ namespace GrobExp.Mutators
         }
 
         internal abstract MutatorsTreeBase<T> Migrate<T>(ModelConfigurationNode converterTree);
-        internal abstract MutatorsTreeBase<TData> MigratePaths<T>(ModelConfigurationNode converterTree);
+        /// <param name="aliases">Converter tree aliases for (TData, T) if already extracted; null to extract them (walks the whole converterTree)</param>
+        internal abstract MutatorsTreeBase<TData> MigratePaths<T>(ModelConfigurationNode converterTree, List<KeyValuePair<Expression, Expression>> aliases = null);
 
         protected List<MutatorConfiguration> Canonize(IEnumerable<KeyValuePair<int, MutatorConfiguration>> mutators)
         {

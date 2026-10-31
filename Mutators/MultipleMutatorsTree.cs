@@ -19,9 +19,9 @@ namespace GrobExp.Mutators
             return new MultipleMutatorsTree<T>(trees.Select(tree => tree.Migrate<T>(converterTree)).ToArray());
         }
 
-        internal override MutatorsTreeBase<TData> MigratePaths<T>(ModelConfigurationNode converterTree)
+        internal override MutatorsTreeBase<TData> MigratePaths<T>(ModelConfigurationNode converterTree, List<KeyValuePair<Expression, Expression>> aliases = null)
         {
-            return new MultipleMutatorsTree<TData>(trees.Select(tree => tree.MigratePaths<T>(converterTree)).ToArray());
+            return new MultipleMutatorsTree<TData>(trees.Select(tree => tree.MigratePaths<T>(converterTree, aliases)).ToArray());
         }
 
         public override MutatorsTreeBase<TData> Merge(MutatorsTreeBase<TData> other)

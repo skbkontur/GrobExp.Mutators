@@ -70,7 +70,8 @@ namespace GrobExp.Mutators
 
         public MutatorsTreeBase<TDest> MigratePaths(MutatorsTreeBase<TDest> mutatorsTree, MutatorsContext context)
         {
-            return mutatorsTree?.MigratePaths<TSource>(GetOrCreateHashtableSlot(context).ConverterTree);
+            var slot = GetOrCreateHashtableSlot(context);
+            return mutatorsTree?.MigratePaths<TSource>(slot.ConverterTree, slot.Aliases.Value);
         }
 
         protected abstract void Configure(MutatorsContext context, ConverterConfigurator<TSource, TDest> configurator);
@@ -100,6 +101,9 @@ namespace GrobExp.Mutators
                         tree.ExtractValidationsFromConverters(validationsTree);
 
                         var lazyCompiledConverter = new Lazy<Action<TDest, TSource>>(() => CompileTree(tree, context), LazyThreadSafetyMode.ExecutionAndPublication);
+                        // Aliases depend only on the converter tree, TDest and TSource, but extracting them walks the whole tree: extract once per slot
+                        var lazyAliases = new Lazy<List<KeyValuePair<Expression, Expression>>>(() => MutatorsTree<TDest>.ExtractAliases(tree, new CompositionPerformer(typeof(TDest), typeof(TSource), tree)),
+                                                                                              LazyThreadSafetyMode.ExecutionAndPublication);
 
                         slot = new HashtableSlot
                             {
@@ -119,7 +123,8 @@ namespace GrobExp.Mutators
                                         lazyCompiledConverter.Value(dest, source);
                                         AfterConvert(dest, source);
                                     },
-                                ValidationMutatorsTrees = new Hashtable()
+                                ValidationMutatorsTrees = new Hashtable(),
+                                Aliases = lazyAliases,
                             };
                         //if(!MutatorsAssignRecorder.IsRecording())
                         hashtable[key] = slot;
@@ -534,6 +539,7 @@ namespace GrobExp.Mutators
             public Action<TSource, TDest> Merger { get; set; }
 
             public Hashtable ValidationMutatorsTrees { get; set; }
+            public Lazy<List<KeyValuePair<Expression, Expression>>> Aliases { get; set; }
         }
     }
 }

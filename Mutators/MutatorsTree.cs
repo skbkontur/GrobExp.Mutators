@@ -32,10 +32,10 @@ namespace GrobExp.Mutators
             return new MutatorsTree<T>(migratedTree, pathFormatterCollection.GetPathFormatter<T>(), pathFormatterCollection, priority);
         }
 
-        internal override MutatorsTreeBase<TData> MigratePaths<T>(ModelConfigurationNode converterTree)
+        internal override MutatorsTreeBase<TData> MigratePaths<T>(ModelConfigurationNode converterTree, List<KeyValuePair<Expression, Expression>> aliases = null)
         {
             var performer = new CompositionPerformer(typeof(TData), typeof(T), converterTree);
-            var resolver = new AliasesResolver(ExtractAliases(converterTree, performer));
+            var resolver = new AliasesResolver(aliases ?? ExtractAliases(converterTree, performer));
             return new MutatorsTree<TData>(tree, new PathFormatterWrapper(pathFormatterCollection.GetPathFormatter<T>(), pathFormatterCollection.GetPathFormatter<TData>(), converterTree, performer, resolver), pathFormatterCollection, priority);
         }
 
@@ -112,7 +112,7 @@ namespace GrobExp.Mutators
             node.GetMutatorsWithPath(mutators);
         }
 
-        private static List<KeyValuePair<Expression, Expression>> ExtractAliases(ModelConfigurationNode converterTree, CompositionPerformer performer)
+        internal static List<KeyValuePair<Expression, Expression>> ExtractAliases(ModelConfigurationNode converterTree, CompositionPerformer performer)
         {
             var aliases = new List<KeyValuePair<Expression, Expression>>();
             ExtractAliases(converterTree, performer, aliases);
